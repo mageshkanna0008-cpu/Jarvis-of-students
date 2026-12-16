@@ -1,0 +1,317 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Jarvis Placement HUD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A dark blue, glowing heads-up display for a first-year computer science student working toward a 12 LPA placement. It has a daily checklist with a progress ring, a streak counter, a DSA problem counter, three weekly missions and a four-year roadmap. Looks like the Iron Man Jarvis interface. Also called a study planner or habit tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: one HUD column on phones, panels flow into a grid on wide screens. Cyan on deep navy, amber only for the streak. */
+:root {
+  --bg: #040b14;
+  --panel: #071a2c;
+  --line: #14527a;
+  --line-soft: #0e2f47;
+  --cyan: #3fe0ff;
+  --cyan-dim: #2a8fae;
+  --text: #d6f4fc;
+  --dim: #6f9bb0;
+  --amber: #ffb02e;
+  --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: -1px -1px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  line-height: 1.4;
+  padding-block: 1.25rem 3rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.1rem; }
+.mono { font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; color: var(--dim); }
+
+/* header */
+.top { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.5rem; }
+.boot { display: flex; align-items: center; gap: 0.6rem; color: var(--cyan); }
+.boot i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: pulse 2s ease-in-out infinite; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 6vw, 2.4rem); letter-spacing: 0.04em; margin: 0; color: var(--cyan); text-shadow: 0 0 18px rgba(63, 224, 255, 0.45); text-wrap: balance; }
+.sub { margin: 0; color: var(--dim); }
+.brief { margin: 0.25rem 0 0; font-size: 1.2rem; }
+.brief::before { content: "> "; color: var(--cyan); font-family: var(--font-mono); }
+.brief::after { content: "_"; color: var(--cyan); font-family: var(--font-mono); animation: blink 1.1s steps(1) infinite; }
+
+/* panels */
+.grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.full { grid-column: 1 / -1; }
+.panel { position: relative; min-width: 0; background: rgba(7, 26, 44, 0.86); border: 1px solid var(--line); padding: 1.1rem 1.1rem 1.2rem; }
+.panel::before, .panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--cyan); }
+.panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+.ptitle { margin: 0 0 0.9rem; font-family: var(--font-display); font-weight: 500; font-size: 0.8rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cyan); }
+
+/* today: ring + checklist */
+.today { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; }
+.ring { position: relative; width: 150px; height: 150px; flex: none; margin: 0 auto; }
+.ring svg { width: 100%; height: 100%; display: block; }
+.ring .outer { fill: none; stroke: var(--cyan-dim); stroke-width: 1.5; stroke-dasharray: 1 5; transform-origin: 60px 60px; animation: spin 50s linear infinite; }
+.ring .track { fill: none; stroke: var(--line-soft); stroke-width: 7; }
+.ring .bar { fill: none; stroke: var(--cyan); stroke-width: 7; stroke-linecap: butt; transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dashoffset 0.6s ease; filter: drop-shadow(0 0 5px var(--cyan)); }
+.ring .core { fill: none; stroke: var(--line); stroke-width: 1; }
+.ringtxt { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ringtxt b { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.ringtxt small { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+.list { flex: 1 1 260px; min-width: 0; }
+
+label.task { display: flex; align-items: center; gap: 0.8rem; min-height: 48px; padding: 0.55rem 0.15rem; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+label.task:last-child { border-bottom: 0; }
+label.task span { min-width: 0; }
+input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 1.5rem; height: 1.5rem; margin: 0; display: grid; place-content: center; border: 1.5px solid var(--cyan-dim); background: transparent; cursor: pointer; }
+input[type="checkbox"]:checked { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(63, 224, 255, 0.55); }
+input[type="checkbox"]:checked::after { content: ""; width: 0.42rem; height: 0.8rem; border: solid var(--bg); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+label.task:has(input:checked) span { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--cyan-dim); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* stats and counter */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.stat { border: 1px solid var(--line-soft); padding: 0.7rem 0.5rem; text-align: center; min-width: 0; }
+.stat b { display: block; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.stat.hot b { color: var(--amber); text-shadow: 0 0 12px rgba(255, 176, 46, 0.45); }
+.stat span { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.big { display: flex; align-items: baseline; gap: 0.5rem; font-family: var(--font-display); }
+.big b { font-size: 2.4rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.big span { color: var(--dim); font-size: 1rem; }
+.meter { height: 8px; margin: 0.6rem 0 1rem; background: var(--line-soft); border: 1px solid var(--line); }
+.meter i { display: block; height: 100%; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: width 0.5s ease; }
+.btns { display: flex; gap: 0.6rem; }
+.btn { flex: 1; min-height: 48px; font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.08em; color: var(--cyan); background: transparent; border: 1px solid var(--cyan-dim); cursor: pointer; }
+.btn:hover { background: rgba(63, 224, 255, 0.12); }
+.btn:active { background: rgba(63, 224, 255, 0.25); }
+.note { margin: 0.8rem 0 0; color: var(--dim); font-size: 1rem; }
+
+/* targets */
+.targets { margin: 0; padding: 0; list-style: none; }
+.targets li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line-soft); }
+.targets li:last-child { border-bottom: 0; }
+.targets b { font-weight: 600; }
+.targets span { color: var(--dim); text-align: right; min-width: 0; }
+
+/* roadmap */
+.road { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.road li { border: 1px solid var(--line-soft); padding: 0.9rem; min-width: 0; opacity: 0.8; }
+.road li.on { border-color: var(--cyan); opacity: 1; box-shadow: inset 0 0 22px rgba(63, 224, 255, 0.1), 0 0 14px rgba(63, 224, 255, 0.18); }
+.road h3 { margin: 0 0 0.15rem; font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.08em; color: var(--text); }
+.road .tag { display: inline-block; margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.road li.on .tag { color: var(--cyan); }
+.road ul { margin: 0; padding-left: 1.1rem; font-size: 1rem; color: var(--text); }
+.road li:not(.on) ul { color: var(--dim); }
+.foot { margin: 0.5rem 0 0; text-align: center; }
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="top">
+    <div class="boot mono"><i></i><span>System online</span><span>&middot;</span><span id="clock">--:--</span></div>
+    <h1 id="greet">Welcome back.</h1>
+    <p class="sub">Year 1 &middot; CSE &middot; Prathyusha Engineering College &middot; Target 12 LPA</p>
+    <p class="brief" id="brief">Loading today's objectives</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel full" aria-labelledby="t-today">
+      <h2 class="ptitle" id="t-today">Today's objectives</h2>
+      <div class="today">
+        <div class="ring" role="img" aria-label="Share of today's objectives completed">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="outer" cx="60" cy="60" r="57"></circle>
+            <circle class="track" cx="60" cy="60" r="48"></circle>
+            <circle class="bar" id="bar" cx="60" cy="60" r="48"></circle>
+            <circle class="core" cx="60" cy="60" r="38"></circle>
+          </svg>
+          <div class="ringtxt"><b id="pct">0%</b><small>done</small></div>
+        </div>
+        <div class="list" id="daily">
+          <label class="task" for="d-c"><input type="checkbox" id="d-c" data-daily="c"><span>C practice, 30 min: loops, arrays, pointers</span></label>
+          <label class="task" for="d-py"><input type="checkbox" id="d-py" data-daily="py"><span>Python practice, 30 min</span></label>
+          <label class="task" for="d-dsa"><input type="checkbox" id="d-dsa" data-daily="dsa"><span>Solve 2 to 3 easy problems on LeetCode or HackerRank</span></label>
+          <label class="task" for="d-git"><input type="checkbox" id="d-git" data-daily="git"><span>Push today's code to GitHub</span></label>
+          <label class="task" for="d-jarvis"><input type="checkbox" id="d-jarvis" data-daily="jarvis"><span>15 min on your Jarvis voice assistant</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-stats">
+      <h2 class="ptitle" id="t-stats">Status</h2>
+      <div class="stats">
+        <div class="stat hot"><b id="streak">0</b><span>Day streak</span></div>
+        <div class="stat"><b id="missions-done">0/3</b><span>Missions</span></div>
+        <div class="stat"><b id="year">1/4</b><span>Year</span></div>
+      </div>
+      <p class="note">The streak counts days in a row where you finished at least one objective.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="t-dsa">
+      <h2 class="ptitle" id="t-dsa">DSA problems solved</h2>
+      <div class="big"><b id="problems">0</b><span>/ 300 goal</span></div>
+      <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0" id="meter"><i id="meter-fill"></i></div>
+      <div class="btns">
+        <button class="btn" type="button" id="minus" aria-label="Remove one solved problem">&minus; 1</button>
+        <button class="btn" type="button" id="plus" aria-label="Add one solved problem">+ 1</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-missions">
+      <h2 class="ptitle" id="t-missions">This week's missions</h2>
+      <div class="list">
+        <label class="task" for="m-gh"><input type="checkbox" id="m-gh" data-mission="gh"><span>Create your GitHub account</span></label>
+        <label class="task" for="m-lc"><input type="checkbox" id="m-lc" data-mission="lc"><span>Create a LeetCode account and solve 5 easy problems</span></label>
+        <label class="task" for="m-voice"><input type="checkbox" id="m-voice" data-mission="voice"><span>Write a Python program that hears your voice and replies</span></label>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-targets">
+      <h2 class="ptitle" id="t-targets">Where 12 LPA comes from</h2>
+      <ul class="targets">
+        <li><b>Campus drives</b><span>Safety net, usually service roles</span></li>
+        <li><b>Off-campus</b><span>LinkedIn, Wellfound, Naukri, referrals</span></li>
+        <li><b>Chennai product firms</b><span>Zoho, Freshworks, GCC offices</span></li>
+        <li><b>Internship in Year 3</b><span>Worth more than certificates</span></li>
+      </ul>
+    </section>
+
+    <section class="panel full" aria-labelledby="t-road">
+      <h2 class="ptitle" id="t-road">Four-year roadmap</h2>
+      <ol class="road">
+        <li class="on" aria-current="step">
+          <h3>Year 1</h3><span class="tag">Active &middot; Build the base</span>
+          <ul><li>C and Python basics, pointers, files</li><li>2 to 3 easy problems a day</li><li>Small projects and a Jarvis assistant</li><li>Everything on GitHub</li></ul>
+        </li>
+        <li>
+          <h3>Year 2</h3><span class="tag">Core skills</span>
+          <ul><li>DSA properly, OOP, SQL</li><li>2 real projects</li><li>Join hackathons</li></ul>
+        </li>
+        <li>
+          <h3>Year 3</h3><span class="tag">Placement mode</span>
+          <ul><li>300+ DSA problems</li><li>OS, DBMS, networks</li><li>Internship</li><li>Start off-campus applications</li></ul>
+        </li>
+        <li>
+          <h3>Year 4</h3><span class="tag">Interviews</span>
+          <ul><li>Mock interviews</li><li>Polish your resume</li><li>Apply widely</li></ul>
+        </li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="foot mono">Progress is saved on this device only</p>
+</main>
+
+<script>
+(function () {
+  var KEY = "jarvis-hud-v1";
+  var GOAL = 300;
+  var state = { days: {}, missions: [], problems: 0 };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      state.days = p.days || {};
+      state.missions = p.missions || [];
+      state.problems = Number(p.problems) || 0;
+    }
+  } catch (e) {}
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function dayKey(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function $(id) { return document.getElementById(id); }
+
+  var todayKey = dayKey(new Date());
+  var dailyBoxes = Array.prototype.slice.call(document.querySelectorAll("[data-daily]"));
+  var missionBoxes = Array.prototype.slice.call(document.querySelectorAll("[data-mission]"));
+  var C = 2 * Math.PI * 48;
+  var bar = $("bar");
+  bar.style.strokeDasharray = C;
+
+  function doneToday() { return state.days[todayKey] || []; }
+
+  function streak() {
+    var d = new Date();
+    var n = 0;
+    function has(dt) { return (state.days[dayKey(dt)] || []).length > 0; }
+    if (!has(d)) d.setDate(d.getDate() - 1);
+    while (has(d)) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+
+  function greeting() {
+    var h = new Date().getHours();
+    $("greet").textContent = h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.";
+    $("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function render() {
+    var done = doneToday();
+    dailyBoxes.forEach(function (b) { b.checked = done.indexOf(b.dataset.daily) !== -1; });
+    missionBoxes.forEach(function (b) { b.checked = state.missions.indexOf(b.dataset.mission) !== -1; });
+
+    var total = dailyBoxes.length;
+    var frac = total ? done.length / total : 0;
+    bar.style.strokeDashoffset = C * (1 - frac);
+    $("pct").textContent = Math.round(frac * 100) + "%";
+
+    var left = total - done.length;
+    $("brief").textContent = left === 0
+      ? "All objectives complete. Rest well, tomorrow we go again."
+      : left === total
+        ? total + " objectives waiting. Start with the easiest one."
+        : left + (left === 1 ? " objective" : " objectives") + " remaining today.";
+
+    $("streak").textContent = streak();
+    $("missions-done").textContent = state.missions.length + "/" + missionBoxes.length;
+    $("problems").textContent = state.problems;
+    $("meter-fill").style.width = Math.min(state.problems / GOAL, 1) * 100 + "%";
+    $("meter").setAttribute("aria-valuenow", state.problems);
+  }
+
+  dailyBoxes.forEach(function (b) {
+    b.addEventListener("change", function () {
+      var list = (state.days[todayKey] || []).filter(function (x) { return x !== b.dataset.daily; });
+      if (b.checked) list.push(b.dataset.daily);
+      state.days[todayKey] = list;
+      save();
+      render();
+    });
+  });
+  missionBoxes.forEach(function (b) {
+    b.addEventListener("change", function () {
+      state.missions = state.missions.filter(function (x) { return x !== b.dataset.mission; });
+      if (b.checked) state.missions.push(b.dataset.mission);
+      save();
+      render();
+    });
+  });
+  $("plus").addEventListener("click", function () { state.problems += 1; save(); render(); });
+  $("minus").addEventListener("click", function () { state.problems = Math.max(0, state.problems - 1); save(); render(); });
+
+  greeting();
+  render();
+  setInterval(greeting, 30000);
+})();
+</script>
+
+</body></html>
